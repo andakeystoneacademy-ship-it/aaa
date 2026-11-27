@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VocabFlow | Vocabulary Check</title>
+  <style>
+    :root {
+      --navy: #101c35;
+      --green: #2da875;
+      --green-dark: #21865d;
+      --mint: #e8f7ef;
+      --ink: #19263b;
+      --muted: #718096;
+      --line: #e6ebf1;
+      --bg: #f5f7fb;
+      --white: #ffffff;
+      --red: #c94c4c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    header {
+      height: 76px; padding: 0 7%; display: flex; align-items: center;
+      justify-content: space-between; background: var(--white);
+      border-bottom: 1px solid var(--line);
+    }
+    .logo { font-size: 23px; font-weight: 800; color: var(--green-dark); }
+    .step-label { color: var(--muted); font-size: 14px; }
+    main { width: min(760px, 92%); margin: 42px auto 70px; }
+    .intro { text-align: center; margin-bottom: 28px; }
+    .eyebrow {
+      display: inline-block; padding: 7px 12px; border-radius: 20px;
+      background: var(--mint); color: var(--green-dark);
+      font-size: 12px; font-weight: 700; letter-spacing: .5px;
+    }
+    h1 { margin: 15px 0 9px; font-size: clamp(28px, 5vw, 38px); }
+    .intro p { color: var(--muted); line-height: 1.6; margin: 0; }
+    .quiz-card {
+      background: var(--white); border: 1px solid var(--line);
+      border-radius: 22px; padding: clamp(22px, 5vw, 38px);
+      box-shadow: 0 12px 35px rgba(16, 28, 53, .06);
+    }
+    .quiz-top {
+      display: flex; justify-content: space-between; gap: 12px;
+      color: var(--muted); font-size: 13px; margin-bottom: 13px;
+    }
+    .progress-track {
+      height: 8px; background: #edf1f5; border-radius: 20px;
+      overflow: hidden; margin-bottom: 32px;
+    }
+    .progress-fill {
+      height: 100%; width: 0; background: var(--green);
+      border-radius: inherit; transition: width .25s ease;
+    }
+    .question-label {
+      color: var(--muted); font-size: 13px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .7px;
+    }
+    .word {
+      font-size: clamp(34px, 7vw, 48px); font-weight: 800;
+      text-align: center; margin: 16px 0 8px; color: var(--navy);
+    }
+    .prompt { text-align: center; color: var(--muted); margin: 0 0 25px; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .option {
+      min-height: 62px; padding: 14px; border: 1.5px solid var(--line);
+      border-radius: 12px; background: white; color: var(--ink);
+      font-size: 15px; text-align: left; cursor: pointer;
+      transition: .15s ease;
+    }
+    .option:hover:not(:disabled) { border-color: var(--green); background: #f5fcf8; }
+    .option.selected { border-color: var(--green); background: var(--mint); }
+    .option.correct { border-color: var(--green); background: var(--mint); }
+    .option.incorrect { border-color: #e8aaaa; background: #fff2f2; }
+    .option:disabled { cursor: default; }
+    .feedback {
+      display: none; margin-top: 18px; padding: 13px 15px;
+      border-radius: 11px; line-height: 1.5; font-size: 14px;
+    }
+    .feedback.good { display: block; background: var(--mint); color: #206b4b; }
+    .feedback.bad { display: block; background: #fff2f2; color: #9f3939; }
+    .actions {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; margin-top: 25px;
+    }
+    button.primary, button.secondary {
+      border: 0; border-radius: 10px; padding: 13px 20px;
+      font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    button.primary { background: var(--green); color: white; }
+    button.primary:hover { background: var(--green-dark); }
+    button.primary:disabled { opacity: .45; cursor: not-allowed; }
+    button.secondary { background: #eef2f6; color: var(--ink); }
+    .hint { font-size: 12px; color: var(--muted); }
+    .result { display: none; text-align: center; }
+    .result-icon {
+      width: 70px; height: 70px; display: grid; place-items: center;
+      margin: 0 auto 15px; border-radius: 50%;
+      background: var(--mint); color: var(--green-dark); font-size: 32px;
+    }
+    .score { font-size: 48px; font-weight: 800; color: var(--navy); margin: 12px 0; }
+    .result p { color: var(--muted); line-height: 1.6; }
+    .result-stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 24px 0;
+    }
+    .stat { padding: 16px; background: #f7f9fb; border-radius: 12px; }
+    .stat strong { display: block; font-size: 24px; margin-bottom: 4px; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .result-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    footer { text-align: center; color: #9aa5b3; font-size: 12px; padding: 20px; }
+    @media (max-width: 540px) {
+      header { padding: 0 5%; height: 66px; }
+      .options { grid-template-columns: 1fr; }
+      .actions { align-items: stretch; flex-direction: column; }
+      .actions button { width: 100%; }
+      .hint { text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">📚 VocabFlow</div>
+    <div class="step-label">Step 1 of 3 · Vocabulary check</div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <span class="eyebrow">PERSONALIZED LEARNING</span>
+      <h1>Let's check what you know.</h1>
+      <p>Choose the correct meaning of each English word.<br>
+      Your results will help us create a more useful word list.</p>
+    </section>
+
+    <section class="quiz-card" id="quizCard">
+      <div id="quizArea">
+        <div class="quiz-top">
+          <span id="questionCount">Question 1 of 8</span>
+          <span id="scoreLabel">Correct: 0</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="question-label">Choose the correct meaning</div>
+        <div class="word" id="wordText">abandon</div>
+        <p class="prompt">What does this word mean?</p>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <div class="actions">
+          <span class="hint" id="hint">Select one answer to continue.</span>
+          <button class="primary" id="nextButton" disabled>Next word →</button>
+        </div>
+      </div>
+
+      <section class="result" id="resultArea">
+        <div class="result-icon">✓</div>
+        <span class="eyebrow">CHECK COMPLETE</span>
+        <h1>Your vocabulary snapshot</h1>
+        <div class="score" id="finalScore">0 / 8</div>
+        <p id="resultMessage">Your results are ready.</p>
+        <div class="result-stats">
+          <div class="stat"><strong id="knownCount">0</strong><span>Words answered correctly</span></div>
+          <div class="stat"><strong id="unknownCount">0</strong><span>Words to focus on</span></div>
+        </div>
+        <p id="savedMessage">Your results have been saved on this device.</p>
+        <div class="result-actions">
+          <button class="secondary" onclick="restartQuiz()">Try again</button>
+          <button class="primary" onclick="continueToFiltering()">Continue to filtering →</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer>VocabFlow · Learn at your own pace</footer>
+
+  <script>
+    // Array of vocabulary objects (English word, meaning and answer choices).
+    const wordBank = [
+      { word: "abandon", meaning: "to leave something behind", options: ["to leave something behind", "to carefully protect", "to discover something", "to make something better"] },
+      { word: "accurate", meaning: "correct and exact", options: ["very expensive", "correct and exact", "difficult to understand", "full of energy"] },
+      { word: "benefit", meaning: "an advantage or helpful result", options: ["a serious problem", "a short journey", "an advantage or helpful result", "a strong disagreement"] },
+      { word: "confident", meaning: "sure of yourself or your abilities", options: ["feeling nervous", "being very tired", "acting without thinking", "sure of yourself or your abilities"] },
+      { word: "decrease", meaning: "to become or make smaller", options: ["to become or make smaller", "to explain clearly", "to move quickly", "to join together"] },
+      { word: "essential", meaning: "completely necessary or very important", options: ["rare and unusual", "completely necessary or very important", "easy to replace", "not connected"] },
+      { word: "maintain", meaning: "to keep something in good condition", options: ["to forget something", "to change completely", "to keep something in good condition", "to make something disappear"] },
+      { word: "predict", meaning: "to say what may happen in the future", options: ["to remember the past", "to say what may happen in the future", "to ask for help", "to compare two things"] }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let selectedAnswer = null;
+    let knownWords = [];
+    let unknownWords = [];
+    let answerLocked = false;
+
+    const optionsElement = document.getElementById("options");
+    const nextButton = document.getElementById("nextButton");
+
+    // Render one question. A loop creates the four answer buttons.
+    function renderQuestion() {
+      const currentWord = wordBank[currentIndex];
+      selectedAnswer = null;
+      answerLocked = false;
+      nextButton.disabled = true;
+      nextButton.textContent = currentIndex === wordBank.length - 1 ? "See my results →" : "Next word →";
+
+      document.getElementById("questionCount").textContent =
+        `Question ${currentIndex + 1} of ${wordBank.length}`;
+      document.getElementById("scoreLabel").textContent = `Correct: ${score}`;
+      document.getElementById("progressFill").style.width =
+        `${(currentIndex / wordBank.length) * 100}%`;
+      document.getElementById("wordText").textContent = currentWord.word;
+      document.getElementById("feedback").className = "feedback";
+      document.getElementById("feedback").textContent = "";
+      document.getElementById("hint").textContent = "Select one answer to continue.";
+      optionsElement.innerHTML = "";
+
+      currentWord.options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.className = "option";
+        button.textContent = `${String.fromCharCode(65 + index)}.  ${option}`;
+        button.type = "button";
+        button.addEventListener("click", () => checkAnswer(option, button));
+        optionsElement.appendChild(button);
+      });
+    }
+
+    // Check the selected answer and record the word in the correct array.
+    function checkAnswer(answer, selectedButton) {
+      if (answerLocked) return;
+      answerLocked = true;
+      selectedAnswer = answer;
+
+      const currentWord = wordBank[currentIndex];
+      const isCorrect = answer === currentWord.meaning;
+      const allButtons = optionsElement.querySelectorAll("button");
+
+      allButtons.forEach(button => {
+        button.disabled = true;
+        if (button.textContent.slice(4) === currentWord.meaning) {
+          button.classList.add("correct");
+        }
+      });
+
+      const feedback = document.getElementById("feedback");
+      if (isCorrect) {
+        score++;
+        knownWords.push(currentWord.word);
+        selectedButton.classList.add("correct");
+        feedback.textContent = "Correct! This word is probably already familiar to you.";
+        feedback.className = "feedback good";
+      } else {
+        unknownWords.push(currentWord.word);
+        selectedButton.classList.add("incorrect");
+        feedback.textContent = `Not quite. "${currentWord.word}" means "${currentWord.meaning}". We'll add it to your learning list.`;
+        feedback.className = "feedback bad";
+      }
+
+      document.getElementById("scoreLabel").textContent = `Correct: ${score}`;
+      document.getElementById("hint").textContent = "Answer recorded.";
+      nextButton.disabled = false;
+    }
+
+    // Move to the next question or show the results.
+    function nextQuestion() {
+      if (!answerLocked) return;
+      currentIndex++;
+      if (currentIndex < wordBank.length) {
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function finishQuiz() {
+      document.getElementById("quizArea").style.display = "none";
+      document.getElementById("resultArea").style.display = "block";
+      document.getElementById("progressFill").style.width = "100%";
+
+      const total = wordBank.length;
+      const unknownCountValue = unknownWords.length;
+      document.getElementById("finalScore").textContent = `${score} / ${total}`;
+      document.getElementById("knownCount").textContent = knownWords.length;
+      document.getElementById("unknownCount").textContent = unknownCountValue;
+
+      if (unknownCountValue === 0) {
+        document.getElementById("resultMessage").textContent =
+          "Excellent! You answered every question correctly. You can try a more advanced word bank next.";
+      } else {
+        document.getElementById("resultMessage").textContent =
+          "Great work! We'll focus your next learning session on the words you found difficult.";
+      }
+
+      // Persistent storage: save results so they remain after refreshing.
+      const results = {
+        score: score,
+        total: total,
+        knownWords: knownWords,
+        unknownWords: unknownWords,
+        completedAt: new Date().toISOString()
+      };
+      localStorage.setItem("vocabFlowCheckResults", JSON.stringify(results));
+      localStorage.setItem("vocabFlowUnknownWords", JSON.stringify(unknownWords));
+      localStorage.setItem("vocabFlowKnownWords", JSON.stringify(knownWords));
+    }
+
+    function restartQuiz() {
+      currentIndex = 0;
+      score = 0;
+      knownWords = [];
+      unknownWords = [];
+      document.getElementById("quizArea").style.display = "block";
+      document.getElementById("resultArea").style.display = "none";
+      renderQuestion();
+    }
+
+    function continueToFiltering() {
+      // The next page can read vocabFlowUnknownWords and vocabFlowKnownWords.
+      window.location.href = "filtering.html";
+    }
+
+    nextButton.addEventListener("click", nextQuestion);
+    renderQuestion();
+  </script>
+</body>
+</html>
